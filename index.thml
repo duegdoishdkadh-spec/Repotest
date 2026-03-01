@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LUCAS SHOP X - FIXED V7.2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #050308; color: #e0e0e0; font-family: 'Kanit', sans-serif; min-height: 100vh; overflow-x: hidden; }
+        .glass { background: rgba(10, 8, 15, 0.95); backdrop-filter: blur(15px); border: 1px solid rgba(139, 92, 246, 0.15); }
+        .section-fade { animation: slideUp 0.4s ease-out forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Gacha */
+        .crate-container { position: relative; width: 180px; height: 180px; margin: 0 auto; perspective: 1000px; }
+        .crate-box { 
+            width: 100%; height: 100%; background: linear-gradient(135deg, #7c3aed, #4c1d95);
+            border-radius: 30px; display: flex; align-items: center; justify-content: center;
+            font-size: 70px; color: white; box-shadow: 0 0 50px rgba(124, 58, 237, 0.4);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .crate-shake { animation: crateShake 0.5s infinite; }
+        @keyframes crateShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } }
+        .crate-open { transform: scale(0) rotate(360deg); opacity: 0; filter: blur(20px); }
+        .reward-card { 
+            position: absolute; inset: 0; background: #1a1528; border: 3px solid #facc15;
+            border-radius: 30px; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; opacity: 0; transform: scale(0.5);
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .reward-show { opacity: 1; transform: scale(1.1); box-shadow: 0 0 50px rgba(250, 204, 21, 0.3); }
+
+        .btn-purple { background: linear-gradient(135deg, #7c3aed, #4c1d95); color: white; font-weight: 800; }
+        .btn-fb { background: #1877f2; color: white; padding: 12px 24px; border-radius: 16px; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; transition: 0.3s; }
+        .footer-contact { margin-top: 60px; padding: 40px 0; border-top: 1px solid rgba(255,255,255,0.05); text-align: center; }
+        .flash-effect { position: fixed; inset: 0; background: white; opacity: 0; pointer-events: none; z-index: 200; }
+        .animate-flash { animation: flashScreen 0.6s ease-out; }
+        @keyframes flashScreen { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div id="flashOverlay" class="flash-effect"></div>
+
+<nav id="mainNav" class="glass sticky top-0 z-50 px-8 py-5 flex justify-between items-center hidden">
+    <h1 class="text-2xl font-black text-white italic">LUCAS SHOP <span class="text-purple-500 font-black">X</span></h1>
+    <div class="flex items-center gap-6 text-sm font-bold">
+        <button onclick="showSection('store')" class="hover:text-purple-400">SHOP</button>
+        <button onclick="showSection('gacha')" class="hover:text-purple-400">GACHA</button>
+        <button onclick="showSection('redeem')" class="text-yellow-500 uppercase">Code</button>
+        <button onclick="showSection('profile')" class="text-gray-400"><i class="fas fa-user-circle text-xl"></i></button>
+        <button onclick="checkAdminAccess()" class="text-gray-900"><i class="fas fa-cog"></i></button>
+    </div>
+</nav>
+
+<div class="container mx-auto p-4 max-w-6xl">
+    <div id="authSection" class="max-w-md mx-auto mt-20 p-10 glass rounded-[3rem] text-center section-fade border border-purple-500/20">
+        <h2 class="text-4xl font-black text-white italic mb-10 tracking-tighter">LUCAS SHOP X</h2>
+        <input type="text" id="loginUser" placeholder="Username" class="w-full p-4 mb-4 rounded-2xl bg-[#0d0a15] border border-white/5 outline-none text-white focus:border-purple-500">
+        <input type="password" id="loginPass" placeholder="Password" class="w-full p-4 mb-8 rounded-2xl bg-[#0d0a15] border border-white/5 outline-none text-white focus:border-purple-500">
+        <button onclick="login()" class="w-full btn-purple py-4 rounded-2xl shadow-xl uppercase mb-4">Login</button>
+        <button onclick="registerSimple()" class="w-full bg-white/5 text-gray-400 py-3 rounded-2xl text-xs font-bold hover:bg-white/10 transition">สมัครสมาชิกใหม่ (Register)</button>
+    </div>
+
+    <div id="storeSection" class="hidden section-fade">
+        <div id="userDisplay" class="mb-10 p-8 glass rounded-[2.5rem] flex justify-between items-center border-l-8 border-purple-600"></div>
+        <div id="productGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-6"></div>
+        <div class="footer-contact">
+            <a href="https://www.facebook.com/share/18AqwWDGVH/" target="_blank" class="btn-fb"><i class="fab fa-facebook"></i> ติดต่อแอดมิน Facebook</a>
+        </div>
+    </div>
+
+    <div id="gachaSection" class="hidden section-fade">
+        <h2 class="text-center text-3xl font-black mb-12 italic tracking-widest">GACHA BOX</h2>
+        <div id="gachaGrid" class="grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+        <div class="footer-contact">
+            <a href="https://www.facebook.com/share/18AqwWDGVH/" target="_blank" class="btn-fb"><i class="fab fa-facebook"></i> ติดต่อแอดมิน Facebook</a>
+        </div>
+    </div>
+
+    <div id="profileSection" class="hidden section-fade max-w-2xl mx-auto glass p-10 rounded-[3rem] relative">
+        <button onclick="logout()" class="absolute top-8 right-8 text-red-500"><i class="fas fa-power-off text-2xl"></i></button>
+        <div class="text-center mb-10">
+            <div class="flex items-center justify-center gap-4 mb-2">
+                <h2 id="pNick" class="text-4xl font-black text-white italic">USER</h2>
+                <a href="https://www.facebook.com/share/18AqwWDGVH/" target="_blank" class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white"><i class="fas fa-headset"></i></a>
+            </div>
+            <p id="pPointsDisplay" class="text-3xl font-black text-yellow-500">0 ฿</p>
+        </div>
+        <div id="inventoryList" class="space-y-4 max-h-[400px] overflow-y-auto pr-2"></div>
+    </div>
+
+    <div id="redeemSection" class="hidden section-fade max-w-md mx-auto text-center mt-10">
+        <div class="glass p-10 rounded-[3rem] border-b-8 border-yellow-500 shadow-2xl">
+            <h3 class="text-2xl font-black text-white mb-6 uppercase italic">Gift Code</h3>
+            <input type="text" id="giftCodeInput" placeholder="ENTER CODE" class="w-full p-4 bg-[#0d0a15] rounded-2xl border border-white/5 text-center mb-6 outline-none text-yellow-500 font-bold uppercase">
+            <button onclick="redeemGiftCode()" class="w-full bg-yellow-500 py-4 rounded-2xl font-black text-black">REDEEM</button>
+        </div>
+    </div>
+
+    <div id="adminSection" class="hidden section-fade">
+        <div class="p-8 glass rounded-3xl border-l-4 border-red-600 mb-8 flex justify-between items-center"><h2 class="text-2xl font-black text-red-500 italic uppercase">Admin X</h2><button onclick="showSection('store')" class="bg-gray-800 px-4 py-2 rounded-xl text-xs font-bold">EXIT</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-10"><div class="glass p-6 rounded-2xl"><h3 class="text-yellow-500 font-bold mb-4 uppercase text-xs">System</h3><input type="text" id="newCodeName" placeholder="โค้ด" class="w-full p-2 bg-black rounded mb-2 text-xs"><input type="number" id="newCodeAmt" placeholder="เงิน" class="w-full p-2 bg-black rounded mb-4 text-xs"><button onclick="adminCreateCode()" class="w-full bg-yellow-600 py-2 rounded font-bold text-xs text-black mb-6">CREATE CODE</button><input type="text" id="targetUser" placeholder="ชื่อ" class="w-full p-2 bg-black rounded mb-2 text-xs"><input type="number" id="targetAmt" placeholder="พ้อย" class="w-full p-2 bg-black rounded mb-2 text-xs"><button onclick="adminGivePoints()" class="w-full bg-blue-600 py-2 rounded text-xs">GIVE POINTS</button></div><div class="glass p-6 rounded-2xl"><h3 class="text-purple-500 font-bold mb-4 uppercase text-xs">Manage Store</h3><div id="adminGachaList" class="max-h-24 overflow-y-auto mb-2 text-[10px]"></div><div id="adminProductList" class="max-h-24 overflow-y-auto text-[10px]"></div><div class="flex gap-2 mt-4"><button onclick="adminToggleForm('form-g')" class="flex-1 bg-white/5 py-2 rounded text-[9px]">+ GACHA</button><button onclick="adminToggleForm('form-p')" class="flex-1 bg-white/5 py-2 rounded text-[9px]">+ PRODUCT</button></div></div></div>
+        <div id="form-g" class="hidden glass p-6 rounded-3xl mt-4"><input type="text" id="gName" placeholder="ชื่อ" class="w-full p-2 bg-black rounded mb-2 text-xs"><input type="number" id="gPrice" placeholder="ราคา" class="w-full p-2 bg-black rounded mb-2 text-xs"><div class="grid grid-cols-2 gap-1 mb-4"><input type="text" id="r1" placeholder="เกลือ" class="p-1 bg-gray-900 rounded text-[9px]"><input type="text" id="r2" placeholder="Rare" class="p-1 bg-gray-900 rounded text-[9px]"><input type="text" id="r3" placeholder="Epic" class="p-1 bg-gray-900 rounded text-[9px]"><input type="text" id="r4" placeholder="Legend" class="p-1 bg-gray-900 rounded text-[9px]"></div><button onclick="adminCreateGacha()" class="w-full btn-purple py-2 rounded text-xs">SAVE</button></div>
+        <div id="form-p" class="hidden glass p-6 rounded-3xl mt-4"><input type="text" id="pName" placeholder="ชื่อสินค้า" class="w-full p-2 bg-black rounded mb-2 text-xs"><input type="number" id="pPrice" placeholder="ราคา" class="w-full p-2 bg-black rounded mb-2 text-xs"><input type="text" id="pDetail" placeholder="ข้อมูล" class="w-full p-2 bg-black rounded mb-2 text-xs"><input type="file" id="pImageFile" class="mb-4 text-[9px]"><button onclick="adminAddProduct()" class="w-full bg-blue-600 py-2 rounded text-xs font-bold uppercase">Save</button></div>
+    </div>
+</div>
+
+<div id="gachaModal" class="fixed inset-0 bg-black/98 z-[100] hidden flex items-center justify-center p-4">
+    <div class="text-center w-full max-w-sm"><h3 id="gachaStatus" class="font-black text-xl text-purple-400 italic mb-10">OPENING...</h3><div class="crate-container"><div id="crateBox" class="crate-box"><i class="fas fa-gift"></i></div><div id="rewardCard" class="reward-card"><p class="text-[9px] text-yellow-500 font-black mb-1">YOU GOT</p><h4 id="resultName" class="text-xl font-black text-white px-2"></h4></div></div><div id="gachaActions" class="hidden mt-16"><button onclick="closeGacha()" class="w-full btn-purple py-4 rounded-2xl font-black">COLLECT</button></div></div>
+</div>
+
+<script>
+const MASTER_KEY = "lucassxshopsayluysuthotmakmak1029";
+let users = JSON.parse(localStorage.getItem('luc_x8_u')) || [];
+let gachas = JSON.parse(localStorage.getItem('luc_x8_g')) || [];
+let products = JSON.parse(localStorage.getItem('luc_x8_p')) || [];
+let giftCodes = JSON.parse(localStorage.getItem('luc_x8_c')) || [];
+let currentUser = null; let isSpinning = false;
+
+function saveAll() { localStorage.setItem('luc_x8_u', JSON.stringify(users)); localStorage.setItem('luc_x8_g', JSON.stringify(gachas)); localStorage.setItem('luc_x8_p', JSON.stringify(products)); localStorage.setItem('luc_x8_c', JSON.stringify(giftCodes)); renderAdminManageLists(); }
+
+// --- FIXED REGISTRATION ---
+function registerSimple() {
+    const u = prompt('กรุณาตั้งชื่อผู้ใช้ (Username):');
+    if (!u) return;
+    const p = prompt('กรุณาตั้งรหัสผ่าน (Password):');
+    if (!p) return;
+
+    if (users.some(x => x.user === u)) {
+        return alert('ชื่อผู้ใช้นี้ถูกใช้งานไปแล้ว กรุณาใช้ชื่ออื่น');
+    }
+
+    const newUser = {
+        user: u,
+        pass: p,
+        nickname: u,
+        points: 0,
+        inventory: []
+    };
+
+    users.push(newUser);
+    saveAll();
+    
+    alert('สมัครสมาชิกสำเร็จ! กำลังพาคุณเข้าสู่ระบบ...');
+    
+    // Auto Login after register
+    currentUser = newUser;
+    document.getElementById('authSection').classList.add('hidden');
+    document.getElementById('mainNav').classList.remove('hidden');
+    showSection('store');
+    updateUI();
+}
+
+function login() {
+    const u = document.getElementById('loginUser').value, p = document.getElementById('loginPass').value;
+    const user = users.find(x => x.user === u && x.pass === p);
+    if(user) { currentUser = user; document.getElementById('authSection').classList.add('hidden'); document.getElementById('mainNav').classList.remove('hidden'); showSection('store'); updateUI(); } 
+    else alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง!');
+}
+
+function updateUI() { 
+    if(!currentUser) return; 
+    document.getElementById('userDisplay').innerHTML = `<div><p class="text-[9px] text-gray-600 font-bold uppercase tracking-widest">Active Member</p><h2 class="text-2xl font-black text-white italic">${currentUser.nickname}</h2></div><div class="text-right"><p class="text-[9px] text-gray-600 font-bold uppercase tracking-widest">Balance</p><h2 class="text-3xl font-black text-yellow-500">${currentUser.points.toLocaleString()} ฿</h2></div>`; 
+    document.getElementById('pPointsDisplay').innerText = currentUser.points.toLocaleString() + " ฿"; 
+    document.getElementById('pNick').innerText = currentUser.nickname; 
+}
+
+function showSection(id) { 
+    if(isSpinning) return; 
+    ['store', 'gacha', 'admin', 'profile', 'redeem'].forEach(s => document.getElementById(s+'Section')?.classList.add('hidden')); 
+    document.getElementById(id+'Section').classList.remove('hidden'); 
+    if(id === 'store') renderStore(); 
+    if(id === 'gacha') renderGacha(); 
+    if(id === 'profile') renderProfile(); 
+}
+
+function renderStore() {
+    const grid = document.getElementById('productGrid');
+    grid.innerHTML = products.map((p, i) => {
+        const isSold = p.sold === true;
+        return `<div class="glass rounded-[2rem] overflow-hidden border ${isSold?'border-red-500/20 opacity-40':'border-white/5'} transition-all"><div class="h-40 bg-[#0d0a15] flex items-center justify-center relative">${isSold?'<div class="absolute inset-0 bg-black/60 flex items-center justify-center z-10 font-black text-red-500 text-xs">SOLD OUT</div>':''}${p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<i class="fas fa-box text-3xl text-gray-800"></i>`}</div><div class="p-5 text-center"><h4 class="font-bold text-white text-[10px] mb-3 truncate">${p.name}</h4><div class="flex justify-between items-center"><span class="text-purple-400 font-bold">${p.price}฿</span>${isSold?`<span class="text-[9px] font-black text-gray-600">X-SOLD</span>`:`<button onclick="buyProduct(${i})" class="bg-white text-black text-[9px] font-black px-4 py-2 rounded-xl">BUY</button>`}</div></div></div>`;
+    }).join('');
+}
+
+function buyProduct(i) { 
+    const p = products[i]; 
+    if(!p || p.sold) return; 
+    if(currentUser.points < p.price) return alert('พ้อยไม่พอสำหรับการซื้อ!'); 
+    if(confirm(`ยืนยันการซื้อ ${p.name}?`)) { 
+        p.sold = true; 
+        currentUser.points -= p.price; 
+        currentUser.inventory.push({ type: 'PRODUCT', name: p.name, data: p.detail, date: new Date().toLocaleString() }); 
+        saveAll(); updateUI(); renderStore(); 
+        alert('ซื้อสำเร็จ! ตรวจสอบไอดีได้ที่หน้าโปรไฟล์');
+    } 
+}
+
+function renderGacha() { 
+    const grid = document.getElementById('gachaGrid'); 
+    grid.innerHTML = gachas.map((g, idx) => `<div class="glass p-10 rounded-[3rem] text-center border border-white/5"><h3 class="text-xl font-black text-white italic mb-2 uppercase">${g.name}</h3><p class="text-purple-400 font-black text-2xl mb-8">${g.price} ฿</p><button onclick="startCrateOpen(${idx})" class="w-full btn-purple py-4 rounded-2xl font-black uppercase">Open Box</button></div>`).join(''); 
+}
+
+function startCrateOpen(idx) {
+    if(isSpinning) return; const g = gachas[idx]; if(currentUser.points < g.price) return alert('พ้อยไม่พอสุ่ม!'); 
+    isSpinning = true; currentUser.points -= g.price; updateUI(); saveAll();
+    const crate = document.getElementById('crateBox'); const reward = document.getElementById('rewardCard');
+    document.getElementById('gachaModal').classList.remove('hidden'); crate.className = 'crate-box crate-shake'; reward.className = 'reward-card';
+    const rand = Math.random() * 100; let res = (rand<=3)?g.r4:(rand<=10)?g.r3:(rand<=25)?g.r2:g.r1;
+    setTimeout(() => { document.getElementById('flashOverlay').classList.add('animate-flash'); crate.classList.add('crate-open');
+        setTimeout(() => { document.getElementById('flashOverlay').classList.remove('animate-flash'); document.getElementById('resultName').innerText = res; reward.classList.add('reward-show'); document.getElementById('gachaActions').classList.remove('hidden'); currentUser.inventory.push({ type:'GACHA', name:`Box: ${g.name}`, data: res, date: new Date().toLocaleString() }); saveAll(); isSpinning = false; }, 500);
+    }, 2000);
+}
+
+function adminCreateCode() { const c = document.getElementById('newCodeName').value.trim().toUpperCase(), a = parseInt(document.getElementById('newCodeAmt').value); if(c && a) { giftCodes.push({ code: c, points: a, usedBy: [] }); saveAll(); alert('สร้างโค้ดสำเร็จ'); } }
+function redeemGiftCode() { const input = document.getElementById('giftCodeInput').value.trim().toUpperCase(); const code = giftCodes.find(x => x.code === input); if(!code || code.usedBy.includes(currentUser.user)) return alert('โค้ดผิดหรือถูกใช้ไปแล้ว!'); currentUser.points += code.points; code.usedBy.push(currentUser.user); saveAll(); updateUI(); alert('เติมโค้ดสำเร็จ!'); }
+function adminGivePoints() { const u = document.getElementById('targetUser').value, a = parseInt(document.getElementById('targetAmt').value); const target = users.find(x => x.user === u); if(target) { target.points += a; if(currentUser.user === target.user) currentUser.points = target.points; saveAll(); updateUI(); alert('เสกพ้อยสำเร็จ'); } }
+function checkAdminAccess() { if(prompt('ADMIN ACCESS:') === MASTER_KEY) { showSection('admin'); renderAdminManageLists(); } }
+function renderAdminManageLists() {
+    document.getElementById('adminGachaList').innerHTML = gachas.map((g, i) => `<div class="flex justify-between p-2 bg-white/5 mb-1 text-[8px]"><span>${g.name}</span><button onclick="del('g',${i})" class="text-red-500">X</button></div>`).join('');
+    document.getElementById('adminProductList').innerHTML = products.map((p, i) => `<div class="flex justify-between p-2 bg-white/5 mb-1 text-[8px] ${p.sold?'opacity-40':''}"><span>${p.name}</span><button onclick="del('p',${i})" class="text-red-500">X</button></div>`).join('');
+}
+function del(t, i) { if(confirm('ต้องการลบ?')) { if(t==='g') gachas.splice(i,1); else products.splice(i,1); saveAll(); } }
+function renderProfile() { document.getElementById('inventoryList').innerHTML = currentUser.inventory.length ? currentUser.inventory.map(i => `<div class="bg-white/5 p-4 rounded-2xl border border-white/5 mb-3"><div class="flex justify-between text-[7px] mb-1"><span class="text-purple-500 font-bold uppercase">${i.type}</span><span class="text-gray-600">${i.date}</span></div><p class="text-white font-bold text-xs">${i.name}</p><div class="text-[9px] text-yellow-500 mt-2 italic">ข้อมูล: ${i.data}</div></div>`).reverse().join('') : '<p class="text-center text-gray-700 py-10 italic text-xs">คุณยังไม่มีประวัติการซื้อ</p>'; }
+function adminToggleForm(id) { document.getElementById('form-g').classList.add('hidden'); document.getElementById('form-p').classList.add('hidden'); document.getElementById(id).classList.remove('hidden'); }
+function adminCreateGacha() { gachas.push({ name: document.getElementById('gName').value, price: parseInt(document.getElementById('gPrice').value), r1: document.getElementById('r1').value, r2: document.getElementById('r2').value, r3: document.getElementById('r3').value, r4: document.getElementById('r4').value }); saveAll(); alert('เพิ่มตู้สำเร็จ'); }
+async function adminAddProduct() { const f = document.getElementById('pImageFile').files[0], img = f ? await toBase64(f) : ""; products.push({ name: document.getElementById('pName').value, price: parseInt(document.getElementById('pPrice').value), detail: document.getElementById('pDetail').value, img, sold: false }); saveAll(); alert('เพิ่มสินค้าสำเร็จ'); }
+const toBase64 = f => new Promise((res) => { const r = new FileReader(); r.readAsDataURL(f); r.onload = () => res(r.result); });
+function closeGacha() { document.getElementById('gachaModal').classList.add('hidden'); }
+function logout() { location.reload(); }
+</script>
+</body>
+</html>
